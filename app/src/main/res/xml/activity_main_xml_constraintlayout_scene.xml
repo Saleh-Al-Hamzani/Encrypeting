@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MotionScene 
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:motion="http://schemas.android.com/apk/res-auto">
+
+    <Transition
+        motion:constraintSetEnd="@+id/end"
+        motion:constraintSetStart="@id/start"
+        motion:duration="1000">
+       <KeyFrameSet>
+       </KeyFrameSet>
+    </Transition>
+
+    <ConstraintSet android:id="@+id/start">
+        <Constraint
+            motion:layout_constraintVertical_bias="0.0"
+            android:layout_height="35dp"
+            motion:layout_constraintStart_toStartOf="parent"
+            motion:layout_constraintBottom_toBottomOf="parent"
+            motion:layout_constraintHorizontal_bias="0.271"
+            motion:layout_constraintEnd_toEndOf="parent"
+            android:layout_width="76dp"
+            motion:layout_constraintTop_toBottomOf="@+id/textView"
+            android:id="@+id/copy_button" />
+        <Constraint
+            android:id="@+id/textView"
+            motion:layout_constraintEnd_toEndOf="parent"
+            android:layout_width="242dp"
+            android:layout_height="126dp"
+            motion:layout_constraintBottom_toBottomOf="parent"
+            android:layout_marginBottom="196dp"
+            motion:layout_constraintHorizontal_bias="0.54"
+            motion:layout_constraintStart_toStartOf="parent"
+            motion:transitionEasing="cubic(0.47,0,0.8,0.8)" />
+        <Constraint
+            android:id="@+id/textView"
+            motion:layout_constraintEnd_toEndOf="parent"
+            android:layout_width="242dp"
+            android:layout_height="126dp"
+            motion:layout_constraintBottom_toBottomOf="parent"
+            android:layout_marginBottom="196dp"
+            motion:layout_constraintHorizontal_bias="0.54"
+            motion:layout_constraintStart_toStartOf="parent"
+            motion:transitionEasing="cubic(0.3,0.27,0.8,0.8)" />
+    </ConstraintSet>
+
+    <ConstraintSet android:id="@+id/end">
+    </ConstraintSet>
+</MotionScene>
