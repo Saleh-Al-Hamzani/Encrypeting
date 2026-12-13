@@ -13,11 +13,13 @@ Encrypeting is an Android application designed to provide an accessible way to e
 
 ## Screenshots
 
-\<!-- Add application screenshots here -->
 <p align="center">
-  <img src="screenshots/home.png" width="250" alt="Home Screen">
-</p>
-\<p align="center">   \<img src="screenshots/home.png" width="250" alt="Encrypeting Home Screen"/> \</p>
+  <img
+    src="screenshots/Encrypeting V1.0.0.jpg"
+    width="700"
+    alt="Encrypeting Application Screenshot"
+  />
+</p> 
 
 ## Installation
 
@@ -25,6 +27,15 @@ Encrypeting is an Android application designed to provide an accessible way to e
 2. Download the latest APK.
 3. Install the APK on your Android device.
 4. Launch Encrypeting.
+
+<p align="center">
+  <a href="https://github.com/Saleh-Al-Hamzani/encrypeting/releases">
+    <img src="https://img.shields.io/badge/Download-APK-blue?style=for-the-badge&logo=android">
+  </a>
+  <a href="https://github.com/Saleh-Al-Hamzani/encrypeting">
+    <img src="https://img.shields.io/badge/GitHub-Repository-black?style=for-the-badge&logo=github">
+  </a>
+</p>
 
 ## Technology Stack
 
