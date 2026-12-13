@@ -15,7 +15,7 @@ Encrypeting is an Android application designed to provide an accessible way to e
 
 <p align="center">
   <img
-    src="screenshots/Create%20Encrypeting%20V1.0.0.jpg"
+    src="screenshots/Encrypeting V1.0.0.jpg"
     width="700"
     alt="Encrypeting Application Screenshot"
   />
