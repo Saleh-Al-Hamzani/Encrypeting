@@ -1,523 +1,411 @@
 package com.example.encrypeting
 
-import android.R.attr.label
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
-import android.widget.ArrayAdapter
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
-import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
-
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : ComponentActivity() {
-    @SuppressLint("SuspiciousIndentation", "MissingInflatedId")
+
+    private lateinit var button1: Button
+    private lateinit var copybutton: Button
+    private lateinit var textView1: TextView
+    private lateinit var editText1: EditText
+    private lateinit var editText2: EditText
+    private lateinit var EncryptionBox: CheckBox
+    private lateinit var DecryptionBox: CheckBox
+    private lateinit var PlayFairbox: CheckBox
+    private lateinit var Caesarbox: CheckBox
+    private lateinit var playfair_Matrix: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
-        var button1: Button = findViewById(R.id.button)
-        var copybutton: Button = findViewById(R.id.copy_button)
-        var textView1: TextView = findViewById(R.id.textView)
-        var editText1: EditText = findViewById(R.id.editTextText)
-        var editText2: EditText = findViewById(R.id.editTextText2)
-        var EncryptionBox: CheckBox = findViewById(R.id.EncryptionBox)
-        var DecryptionBox: CheckBox = findViewById(R.id.DecryptionBox)
-        var PlayFairbox: CheckBox = findViewById(R.id.PlayFairbox)
-        var Caesarbox: CheckBox = findViewById(R.id.Caesarbox)
-        var playfair_Matrix: TextView = findViewById(R.id.textView2)
-        var PreparedPlaintext: String = ""
-        var keyMatrix = Array(5) { arrayOfNulls<Char>(5) } // Initialize 5x5 array
 
-
-        EncryptionBox.setChecked(true)
-        EncryptionBox.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked)
-                DecryptionBox.isChecked = false
+        // Keep system icons bright and readable on a deep navy system bar.
+        window.statusBarColor = Color.parseColor("#00131B")
+        window.navigationBarColor = Color.parseColor("#00131B")
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
         }
 
-        DecryptionBox.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked)
-                EncryptionBox.isChecked = false
+        // Reserve the status/navigation bar areas so app content does not
+        // draw underneath the clock, battery, or gesture/navigation area.
+        val contentRoot = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+        val baseLeft = contentRoot.paddingLeft
+        val baseTop = contentRoot.paddingTop
+        val baseRight = contentRoot.paddingRight
+        val baseBottom = contentRoot.paddingBottom
 
+        ViewCompat.setOnApplyWindowInsetsListener(contentRoot) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(
+                baseLeft + bars.left,
+                baseTop + bars.top,
+                baseRight + bars.right,
+                baseBottom + bars.bottom
+            )
+            insets
         }
-        DecryptionBox.setOnCheckedChangeListener() { _, isChecked ->
-            if (isChecked)
-                EncryptionBox.isChecked = false
+        ViewCompat.requestApplyInsets(contentRoot)
 
+        // Keep the existing view IDs from activity_main.xml.
+        button1 = findViewById(R.id.button)
+        copybutton = findViewById(R.id.copy_button)
+        textView1 = findViewById(R.id.textView)
+        editText1 = findViewById(R.id.editTextText)
+        editText2 = findViewById(R.id.editTextText2)
+        EncryptionBox = findViewById(R.id.EncryptionBox)
+        DecryptionBox = findViewById(R.id.DecryptionBox)
+        PlayFairbox = findViewById(R.id.PlayFairbox)
+        Caesarbox = findViewById(R.id.Caesarbox)
+        playfair_Matrix = findViewById(R.id.textView2)
 
+        // Initial selections.
+        EncryptionBox.isChecked = true
+        DecryptionBox.isChecked = false
+        Caesarbox.isChecked = true
+        PlayFairbox.isChecked = false
+
+        // Encryption and decryption are mutually exclusive.
+        EncryptionBox.setOnCheckedChangeListener { _, checked ->
+            if (checked) DecryptionBox.isChecked = false
+            else if (!DecryptionBox.isChecked) EncryptionBox.isChecked = true
         }
-        Caesarbox.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked)
-                PlayFairbox.isChecked = false
 
+        DecryptionBox.setOnCheckedChangeListener { _, checked ->
+            if (checked) EncryptionBox.isChecked = false
+            else if (!EncryptionBox.isChecked) DecryptionBox.isChecked = true
         }
-        PlayFairbox.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked)
-                Caesarbox.isChecked = false
 
+        // Caesar and Playfair are mutually exclusive.
+        Caesarbox.setOnCheckedChangeListener { _, checked ->
+            if (checked) PlayFairbox.isChecked = false
+            else if (!PlayFairbox.isChecked) Caesarbox.isChecked = true
         }
+
+        PlayFairbox.setOnCheckedChangeListener { _, checked ->
+            if (checked) Caesarbox.isChecked = false
+            else if (!Caesarbox.isChecked) PlayFairbox.isChecked = true
+        }
+
         button1.setOnClickListener {
-            var text: String = editText1.text.toString().replace(" ", "")
-            var FullyEncrpted: String = ""
-
-            if (EncryptionBox.isChecked && Caesarbox.isChecked) {
-                //Encryption
-                FullyEncrpted = StringEncrpting(text, editText2.text.toString().toInt())
-            } else if (DecryptionBox.isChecked && Caesarbox.isChecked) {
-                //decryption
-                FullyEncrpted = StringDecrpting(text, editText2.text.toString().toInt())
-            }
-            if (PlayFairbox.isChecked) {
-                var key: String = removeDuplicateLetters(editText2.text.toString())  //key
-                 keyMatrix = MatrixCreate(key)   //create matrix
-
-                // to show MatrixCreate
-                var s: String = "Key Matrix :"
-                for (i in 0..4) {
-                    s += "\n"
-                    for (j in 0..4) {
-                        s += " " + keyMatrix[i][j].toString()
-                    }
-                }
-                playfair_Matrix.text = s
-
-                PreparedPlaintext = PreparePlaintext(editText1.text.toString())
-             }
-            if (EncryptionBox.isChecked && PlayFairbox.isChecked) {
-                for (i in 0 .. PreparedPlaintext.length step 2) {
-                    if(i<=PreparedPlaintext.length-2) {
-                        val digraph = PreparedPlaintext.substring(i, i + 2) // Extract digraph
-                        FullyEncrpted += arraysearchencryption(
-                            keyMatrix,
-                            digraph
-                        ).toString() // Encrypt and append
-                    }
-                }
-            } else if (DecryptionBox.isChecked && PlayFairbox.isChecked)
-                for (i in 0 until PreparedPlaintext.length step 2) {
-                    if(i<=PreparedPlaintext.length-2) {
-                        val digraph = PreparedPlaintext.substring(i, i + 2) // Extract digraph
-                        FullyEncrpted += arraySearchDecryption(
-                            keyMatrix,
-                            digraph
-                        ).toString() // Decrypt and append
-                    }
-                }
-
-
-
-
-            textView1.text = FullyEncrpted
+            processInput()
         }
+
         copybutton.setOnClickListener {
-            val clipboard: ClipboardManager =
-                getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-            val getstring: String = textView1.getText().toString()
-            val clip = ClipData.newPlainText(label.toString(), getstring)
-            clipboard.setPrimaryClip(clip)
-
+            val result = textView1.text.toString()
+            if (result.isBlank()) {
+                showMessage("لا يوجد نص لنسخه")
+            } else {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Result", result))
+                showMessage("تم نسخ النص")
+            }
         }
-        //play fair encryption
-
-
     }
 
-    fun PreparePlaintext(input: String): String {
-        var preparedText: String = ""
-        // Prepare the plaintext
-        var i = 0
-        while (i < input.length) {
-            if (i < input.length - 1) {
-                if (input[i] == input[i + 1]) {
-                    preparedText += input[i] + "x"
-                    i++
-                } else {
-                    preparedText += input[i]
-                    preparedText += input[i + 1]
-                    i += 2
+    private fun processInput() {
+        val input = editText1.text.toString()
+        val key = editText2.text.toString()
+
+        if (input.isBlank()) {
+            showMessage("أدخل النص أولاً")
+            editText1.requestFocus()
+            return
+        }
+
+        if (!EncryptionBox.isChecked && !DecryptionBox.isChecked) {
+            showMessage("اختر التشفير أو فك التشفير")
+            return
+        }
+
+        if (!Caesarbox.isChecked && !PlayFairbox.isChecked) {
+            showMessage("اختر Caesar أو Playfair")
+            return
+        }
+
+        try {
+            val result = when {
+                Caesarbox.isChecked -> {
+                    val shift = key.trim().toIntOrNull()
+                    if (shift == null) {
+                        showMessage("أدخل مفتاح Caesar كرقم صحيح")
+                        return
+                    }
+
+                    if (EncryptionBox.isChecked) {
+                        StringEncrpting(input, shift)
+                    } else {
+                        StringDecrpting(input, shift)
+                    }
                 }
-            } else if (i == input.length - 1) {
-                preparedText += input[i] + "x"
-                i++
+
+                PlayFairbox.isChecked -> {
+                    val matrix = MatrixCreate(key)
+                    playfair_Matrix.text = formatMatrix(matrix)
+
+                    if (EncryptionBox.isChecked) {
+                        val prepared = PreparePlaintext(input)
+                        playfairTransform(prepared, matrix, encrypt = true)
+                    } else {
+                        val ciphertext = normalizePlayfairText(input)
+                        if (ciphertext.isEmpty()) {
+                            showMessage("أدخل نصاً إنجليزياً صالحاً لفك التشفير")
+                            return
+                        }
+                        if (ciphertext.length % 2 != 0) {
+                            showMessage("نص Playfair المشفر يجب أن يحتوي على عدد زوجي من الأحرف")
+                            return
+                        }
+                        playfairTransform(ciphertext, matrix, encrypt = false)
+                    }
+                }
+
+                else -> {
+                    showMessage("اختر طريقة التشفير")
+                    return
+                }
+            }
+
+            textView1.text = result
+        } catch (exception: Exception) {
+            // Prevent malformed input from crashing the Activity.
+            showMessage("تعذر تنفيذ العملية: ${exception.localizedMessage ?: "تحقق من المدخلات"}")
+        }
+    }
+
+    private fun showMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun formatMatrix(matrix: Array<Array<Char?>>): String {
+        return buildString {
+            append("Key Matrix:")
+            for (row in matrix) {
+                append('\n')
+                append(row.joinToString(" ") { it?.toString() ?: "" })
             }
         }
-        return preparedText
+    }
+
+    /**
+     * Playfair preprocessing:
+     * - keeps English letters only
+     * - converts J to I
+     * - splits repeated letters into separate pairs using X (or Q when needed)
+     * - pads a final single character
+     */
+    fun PreparePlaintext(input: String): String {
+        val cleaned = normalizePlayfairText(input)
+        if (cleaned.isEmpty()) return ""
+
+        val prepared = StringBuilder()
+        var index = 0
+
+        while (index < cleaned.length) {
+            val first = cleaned[index]
+            val second = cleaned.getOrNull(index + 1)
+
+            if (second == null) {
+                prepared.append(first)
+                prepared.append(if (first == 'x') 'q' else 'x')
+                index++
+            } else if (first == second) {
+                prepared.append(first)
+                prepared.append(if (first == 'x') 'q' else 'x')
+                index++
+            } else {
+                prepared.append(first)
+                prepared.append(second)
+                index += 2
+            }
+        }
+
+        return prepared.toString()
+    }
+
+    private fun normalizePlayfairText(input: String): String {
+        return input.lowercase()
+            .filter { it in 'a'..'z' }
+            .replace('j', 'i')
     }
 
     fun removeDuplicateLetters(input: String): String {
-        var result = ""
-        var inputArr = input.toCharArray()
-
-        for (i in input.indices) {
-            if (inputArr[i] != '!') {
-                result += inputArr[i]
-                for (j in i + 1 until input.length) {
-                    if (inputArr[j] == inputArr[i]) {
-                        inputArr[j] = '!'
-                    }
-                }
-            }
-        }
-
-        return result
+        return normalizePlayfairText(input).toList().distinct().joinToString("")
     }
 
     fun MatrixCreate(Key: String): Array<Array<Char?>> {
-        var letterarray: Array<Char?> = arrayOf(
-            'a',
-            'b',
-            'c',
-            'd',
-            'e',
-            'f',
-            'g',
-            'h',
-            'i',
-            'k',
-            'l',
-            'm',
-            'n',
-            'o',
-            'p',
-            'q',
-            'r',
-            's',
-            't',
-            'u',
-            'v',
-            'w',
-            'x',
-            'y',
-            'z'
-        )
-        val keymartitc = Array(5) { arrayOfNulls<Char>(5) } // Initialize 5x5 array
-        var key = Key.lowercase()
+        val alphabet = "abcdefghiklmnopqrstuvwxyz" // I/J share one cell.
+        val key = removeDuplicateLetters(Key)
+        val sequence = (key + alphabet).toList().distinct().filter { it in alphabet }
 
-        var c = 0
-        var b = 0
-        for (i in 0..4) { // Iterate through rows (0 and 4)
-            for (j in 0..4) { // Iterate through columns (0 to 4)
-
-                if (c < key.length) {
-                    if (letterarray[LetterIndex(key[c])] != '!') {
-                        keymartitc[i][j] = key.toCharArray()[c]
-                        letterarray[LetterIndex(key[c])] = '!'
-                    }
-                    c++
-                } else {
-                    c++
-                    while (b < letterarray.size && letterarray[b] == '!') {
-                        b++
-                    }
-                    if (b < letterarray.size) {
-                        keymartitc[i][j] = letterarray[b]
-                        letterarray[b] = '!'
-                        b++
-                    }
-                }
+        return Array(5) { row ->
+            Array<Char?>(5) { column ->
+                sequence[row * 5 + column]
             }
         }
-        return keymartitc
     }
 
-    fun arraysearchencryption(arr2d: Array<Array<Char?>>, ciphertext: String): String? {
-        var firstElementRow = -1
-        var secElementRow = -1
-        var firstElementColumn = -1
-        var secElementColumn = -1
-        var plaintext = ""
-
-        for (i in 0..4) {
-            for (j in 0..4) {
-                if (arr2d[i][j] == ciphertext[0]) {
-                    firstElementRow = i
-                    firstElementColumn = j
-                } else if (arr2d[i][j] == ciphertext[1]) {
-                    secElementRow = i
-                    secElementColumn = j
+    private fun findPosition(
+        matrix: Array<Array<Char?>>,
+        character: Char
+    ): Pair<Int, Int>? {
+        for (row in matrix.indices) {
+            for (column in matrix[row].indices) {
+                if (matrix[row][column] == character) {
+                    return row to column
                 }
             }
         }
-
-        // Same row
-        if (firstElementRow == secElementRow) {
-            plaintext += arr2d[firstElementRow][(firstElementColumn + 1) % 5] // Wrap around using modulo
-            plaintext += arr2d[secElementRow][(secElementColumn + 1) % 5] // Wrap around using modulo
-        } else if (firstElementColumn == secElementColumn) { // Same column
-            plaintext += arr2d[(firstElementRow + 1) % 5][firstElementColumn] // Wrap around using modulo
-            plaintext += arr2d[(secElementRow + 1) % 5][secElementColumn] // Wrap around using modulo
-        } else { // Handle rectangle
-            plaintext += arr2d[firstElementRow][secElementColumn]
-            plaintext += arr2d[secElementRow][firstElementColumn]
-        }
-
-        return plaintext
+        return null
     }
 
-    fun arraySearchDecryption(arr2d: Array<Array<Char?>>, ciphertext: String): String? {
-        var plaintext = ""
+    fun arraysearchencryption(
+        arr2d: Array<Array<Char?>>,
+        ciphertext: String
+    ): String? {
+        if (ciphertext.length != 2) return null
 
-        for (i in 0 until ciphertext.length step 2) {
-            val firstChar = ciphertext[i]
-            val secChar = ciphertext[i + 1]
+        val first = findPosition(arr2d, ciphertext[0]) ?: return null
+        val second = findPosition(arr2d, ciphertext[1]) ?: return null
 
-            var firstElementRow = -1
-            var secElementRow = -1
-            var firstElementColumn = -1
-            var secElementColumn = -1
+        val (firstRow, firstColumn) = first
+        val (secondRow, secondColumn) = second
 
-            // Find positions of the characters in the 2D array
-            for (row in arr2d.indices) {
-                for (col in arr2d[row].indices) {
-                    if (arr2d[row][col] == firstChar) {
-                        firstElementRow = row
-                        firstElementColumn = col
-                    }
-                    if (arr2d[row][col] == secChar) {
-                        secElementRow = row
-                        secElementColumn = col
-                    }
-                }
+        return when {
+            firstRow == secondRow -> buildString {
+                append(arr2d[firstRow][(firstColumn + 1) % 5])
+                append(arr2d[secondRow][(secondColumn + 1) % 5])
             }
 
-            // Decrypt based on Playfair cipher rules
-            if (firstElementRow == secElementRow) {
-                plaintext += arr2d[firstElementRow][(firstElementColumn + 4) % 5]
-                plaintext += arr2d[secElementRow][(secElementColumn + 4) % 5]
-            } else if (firstElementColumn == secElementColumn) {
-                plaintext += arr2d[(firstElementRow + 4) % 5][firstElementColumn]
-                plaintext += arr2d[(secElementRow + 4) % 5][secElementColumn]
+            firstColumn == secondColumn -> buildString {
+                append(arr2d[(firstRow + 1) % 5][firstColumn])
+                append(arr2d[(secondRow + 1) % 5][secondColumn])
+            }
+
+            else -> buildString {
+                append(arr2d[firstRow][secondColumn])
+                append(arr2d[secondRow][firstColumn])
+            }
+        }
+    }
+
+    fun arraySearchDecryption(
+        arr2d: Array<Array<Char?>>,
+        ciphertext: String
+    ): String? {
+        if (ciphertext.length != 2) return null
+
+        val first = findPosition(arr2d, ciphertext[0]) ?: return null
+        val second = findPosition(arr2d, ciphertext[1]) ?: return null
+
+        val (firstRow, firstColumn) = first
+        val (secondRow, secondColumn) = second
+
+        return when {
+            firstRow == secondRow -> buildString {
+                append(arr2d[firstRow][(firstColumn + 4) % 5])
+                append(arr2d[secondRow][(secondColumn + 4) % 5])
+            }
+
+            firstColumn == secondColumn -> buildString {
+                append(arr2d[(firstRow + 4) % 5][firstColumn])
+                append(arr2d[(secondRow + 4) % 5][secondColumn])
+            }
+
+            else -> buildString {
+                append(arr2d[firstRow][secondColumn])
+                append(arr2d[secondRow][firstColumn])
+            }
+        }
+    }
+
+    private fun playfairTransform(
+        text: String,
+        matrix: Array<Array<Char?>>,
+        encrypt: Boolean
+    ): String {
+        if (text.length % 2 != 0) {
+            throw IllegalArgumentException("Playfair text length must be even")
+        }
+
+        val output = StringBuilder(text.length)
+        for (index in text.indices step 2) {
+            val pair = text.substring(index, index + 2)
+            val transformed = if (encrypt) {
+                arraysearchencryption(matrix, pair)
             } else {
-                plaintext += arr2d[firstElementRow][secElementColumn]
-                plaintext += arr2d[secElementRow][firstElementColumn]
-            }
-        }
+                arraySearchDecryption(matrix, pair)
+            } ?: throw IllegalArgumentException("حرف غير موجود في مصفوفة Playfair")
 
-        return plaintext
+            output.append(transformed)
+        }
+        return output.toString()
     }
 
     fun LetterIndex(letter: Char): Int {
-        var CharNumber: Int = 0
-        if (letter == 'A' || letter == 'a') {
-            CharNumber = 0
-        } else if (letter == 'B' || letter == 'b') {
-            CharNumber = 1
-        } else if (letter == 'C' || letter == 'c') {
-            CharNumber = 2
-        } else if (letter == 'D' || letter == 'd') {
-            CharNumber = 3
-        } else if (letter == 'E' || letter == 'e') {
-            CharNumber = 4
-        } else if (letter == 'F' || letter == 'f') {
-            CharNumber = 5
-        } else if (letter == 'G' || letter == 'g') {
-            CharNumber = 6
-        } else if (letter == 'H' || letter == 'h') {
-            CharNumber = 7
-        } else if (letter == 'I' || letter == 'i') {
-            CharNumber = 8
-        }/*else if (letter=='J'||letter=='j'){
-            CharNumber=9
-        }*/ else if (letter == 'K' || letter == 'k') {
-            CharNumber = 9
-        } else if (letter == 'L' || letter == 'l') {
-            CharNumber = 10
-        } else if (letter == 'M' || letter == 'm') {
-            CharNumber = 11
-        } else if (letter == 'N' || letter == 'n') {
-            CharNumber = 12
-        } else if (letter == 'O' || letter == 'o') {
-            CharNumber = 13
-        } else if (letter == 'P' || letter == 'p') {
-            CharNumber = 14
-        } else if (letter == 'Q' || letter == 'q') {
-            CharNumber = 15
-        } else if (letter == 'R' || letter == 'r') {
-            CharNumber = 16
-        } else if (letter == 'S' || letter == 's') {
-            CharNumber = 17
-        } else if (letter == 'T' || letter == 't') {
-            CharNumber = 18
-        } else if (letter == 'U' || letter == 'u') {
-            CharNumber = 19
-        } else if (letter == 'V' || letter == 'v') {
-            CharNumber = 20
-        } else if (letter == 'W' || letter == 'w') {
-            CharNumber = 21
-        } else if (letter == 'X' || letter == 'x') {
-            CharNumber = 22
-        } else if (letter == 'Y' || letter == 'y') {
-            CharNumber = 23
-        } else if (letter == 'Z' || letter == 'z') {
-            CharNumber = 24
-        } else {
-            CharNumber = -1
-        }
-        return CharNumber
-
+        val normalized = letter.lowercaseChar().let { if (it == 'j') 'i' else it }
+        return "abcdefghiklmnopqrstuvwxyz".indexOf(normalized)
     }
 
     fun StringEncrpting(text: String, shifNumber: Int): String {
-        var encryptionWord = ""
-        val key = shifNumber % 26  // Ensure key is within 0-25
-        for (i in text.indices) {
-            val encryptedChar = CharEncrpting(text[i], key)
-            encryptionWord += encryptedChar
-        }
-        return encryptionWord
+        return caesarTransform(text, shifNumber)
     }
 
     fun StringDecrpting(text: String, shifNumber: Int): String {
-        var encryptionWord = ""
-        val key = shifNumber % 26  // Ensure key is within 0-25
-        for (i in text.indices) {
-            val decryptedChar = CharDecrpting(text[i], key)
-            encryptionWord += decryptedChar
+        return caesarTransform(text, -shifNumber)
+    }
+
+    private fun caesarTransform(text: String, shift: Int): String {
+        val normalizedShift = ((shift % 26) + 26) % 26
+        return buildString(text.length) {
+            for (character in text) {
+                when (character) {
+                    in 'a'..'z' -> append(
+                        'a' + ((character - 'a' + normalizedShift) % 26)
+                    )
+                    in 'A'..'Z' -> append(
+                        'A' + ((character - 'A' + normalizedShift) % 26)
+                    )
+                    else -> append(character)
+                }
+            }
         }
-        return encryptionWord
     }
 
     fun CharEncrpting(chr: Char, shifNumber: Int): Char {
-        var CharNumber: Int
-        CharNumber = CharToNumber(chr)
-        return NumberToChar((CharNumber + shifNumber + 26) % 26)
-
+        return caesarTransform(chr.toString(), shifNumber).first()
     }
 
     fun CharDecrpting(chr: Char, shifNumber: Int): Char {
-        var CharNumber: Int
-        CharNumber = CharToNumber(chr)
-
-        return NumberToChar((CharNumber - shifNumber + 26) % 26)
-
+        return caesarTransform(chr.toString(), -shifNumber).first()
     }
 
     fun CharToNumber(chr: Char): Int {
-        var CharNumber: Int = 0
-        if (chr == 'A' || chr == 'a') {
-            CharNumber = 0
-        } else if (chr == 'B' || chr == 'b') {
-            CharNumber = 1
-        } else if (chr == 'C' || chr == 'c') {
-            CharNumber = 2
-        } else if (chr == 'D' || chr == 'd') {
-            CharNumber = 3
-        } else if (chr == 'E' || chr == 'e') {
-            CharNumber = 4
-        } else if (chr == 'F' || chr == 'f') {
-            CharNumber = 5
-        } else if (chr == 'G' || chr == 'g') {
-            CharNumber = 6
-        } else if (chr == 'H' || chr == 'h') {
-            CharNumber = 7
-        } else if (chr == 'I' || chr == 'i') {
-            CharNumber = 8
-        } else if (chr == 'J' || chr == 'j') {
-            CharNumber = 9
-        } else if (chr == 'K' || chr == 'k') {
-            CharNumber = 10
-        } else if (chr == 'L' || chr == 'l') {
-            CharNumber = 11
-        } else if (chr == 'M' || chr == 'm') {
-            CharNumber = 12
-        } else if (chr == 'N' || chr == 'n') {
-            CharNumber = 13
-        } else if (chr == 'O' || chr == 'o') {
-            CharNumber = 14
-        } else if (chr == 'P' || chr == 'p') {
-            CharNumber = 15
-        } else if (chr == 'Q' || chr == 'q') {
-            CharNumber = 16
-        } else if (chr == 'R' || chr == 'r') {
-            CharNumber = 17
-        } else if (chr == 'S' || chr == 's') {
-            CharNumber = 18
-        } else if (chr == 'T' || chr == 't') {
-            CharNumber = 19
-        } else if (chr == 'U' || chr == 'u') {
-            CharNumber = 20
-        } else if (chr == 'V' || chr == 'v') {
-            CharNumber = 21
-        } else if (chr == 'W' || chr == 'w') {
-            CharNumber = 22
-        } else if (chr == 'X' || chr == 'x') {
-            CharNumber = 23
-        } else if (chr == 'Y' || chr == 'y') {
-            CharNumber = 24
-        } else if (chr == 'Z' || chr == 'z') {
-            CharNumber = 25
-        } else {
-            CharNumber = -9999999
+        return when (chr.lowercaseChar()) {
+            in 'a'..'z' -> chr.lowercaseChar() - 'a'
+            else -> -1
         }
-        return CharNumber
     }
 
     fun NumberToChar(Num: Int): Char {
-        var NumberChar: Char = ' '
-        if (Num == 0) {
-            NumberChar = 'a'
-        } else if (Num == 1 || Num == -1) {
-            NumberChar = 'b'
-        } else if (Num == 2 || Num == -2) {
-            NumberChar = 'c'
-        } else if (Num == 3 || Num == -3) {
-            NumberChar = 'd'
-        } else if (Num == 4 || Num == -4) {
-            NumberChar = 'e'
-        } else if (Num == 5 || Num == -5) {
-            NumberChar = 'f'
-        } else if (Num == 6 || Num == -6) {
-            NumberChar = 'g'
-        } else if (Num == 7 || Num == -7) {
-            NumberChar = 'h'
-        } else if (Num == 8 || Num == -8) {
-            NumberChar = 'i'
-        } else if (Num == 9 || Num == -9) {
-            NumberChar = 'j'
-        } else if (Num == 10 || Num == -10) {
-            NumberChar = 'k'
-        } else if (Num == 11 || Num == -11) {
-            NumberChar = 'l'
-        } else if (Num == 12 || Num == -12) {
-            NumberChar = 'm'
-        } else if (Num == 13 || Num == -13) {
-            NumberChar = 'n'
-        } else if (Num == 14 || Num == -14) {
-            NumberChar = 'o'
-        } else if (Num == 15 || Num == -15) {
-            NumberChar = 'p'
-        } else if (Num == 16 || Num == -16) {
-            NumberChar = 'q'
-        } else if (Num == 17 || Num == -17) {
-            NumberChar = 'r'
-        } else if (Num == 18 || Num == -18) {
-            NumberChar = 's'
-        } else if (Num == 19 || Num == -19) {
-            NumberChar = 't'
-        } else if (Num == 20 || Num == -20) {
-            NumberChar = 'u'
-        } else if (Num == 21 || Num == -21) {
-            NumberChar = 'v'
-        } else if (Num == 22 || Num == -22) {
-            NumberChar = 'w'
-        } else if (Num == 23 || Num == -23) {
-            NumberChar = 'x'
-        } else if (Num == 24 || Num == -24) {
-            NumberChar = 'y'
-        } else if (Num == 25 || Num == -25) {
-            NumberChar = 'z'
-        }
-        return NumberChar
+        return 'a' + (((Num % 26) + 26) % 26)
     }
 }
-
-
-
-
-
